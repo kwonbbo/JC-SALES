@@ -78,3 +78,26 @@ async function syncActivity(it: Journal, prev: Journal | null) {
     ok(await supabase.from('activities').insert({ ...act, id, created_at: new Date().toISOString(), pos: Date.now() }));
     ok(await supabase.from('journal').update({ act_id: id }).eq('id', it.id)); }
 }
+
+// 📎 일지 첨부: Supabase 보관함 'attach'(비공개)에 올리고 files 표에 10년짜리 열람 링크로 기록 (지금 앱 목록에서도 열림)
+const MAX_MB = 20;
+async function thumbOf(f: File) {   // 사진이면 작은 미리보기(지금 앱과 같은 data URL, 45KB 미만)
+  if (!/^image\/(jpeg|png|webp)/.test(f.type)) return null;
+  try { const bm = await createImageBitmap(f), k = 160 / Math.max(bm.width, bm.height), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * Math.min(1, k)); c.height = Math.round(bm.height * Math.min(1, k)); c.getContext('2d')!.drawImage(bm, 0, 0, c.width, c.height);
+    const u = c.toDataURL('image/jpeg', 0.7); return u.length < 45000 ? u : null; } catch { return null; }
+}
+export async function uploadJournalFile(j: Journal, f: File) {
+  if (f.size > MAX_MB * 1024 * 1024) throw new Error(`${MAX_MB}MB 이하 파일만 올릴 수 있어요.`);
+  const ext = (f.name.match(/\.([A-Za-z0-9]{1,8})$/)?.[1] ?? 'bin').toLowerCase(), id = newId('F'), path = `journal/${j.id}/${id}.${ext}`;
+  ok(await supabase.storage.from('attach').upload(path, f, { contentType: f.type || 'application/octet-stream' }));
+  const sg = await supabase.storage.from('attach').createSignedUrl(path, 315360000); if (sg.error) throw sg.error;
+  ok(await supabase.from('files').insert({ id, account_id: j.account_id, journal_id: j.id, name: f.name, url: sg.data.signedUrl, size: f.size, kind: '일지', mime: f.type || null,
+    thumb: await thumbOf(f), created_at: new Date().toISOString(), pos: Date.now(), extra: { storage: 'attach/' + path } }));
+}
+export async function removeJournalFile(f: JFile & { extra?: { storage?: string } | null }) {
+  const { data } = await supabase.from('files').select('extra').eq('id', f.id).maybeSingle();
+  const st = (data?.extra as { storage?: string } | null)?.storage;
+  if (st?.startsWith('attach/')) await supabase.storage.from('attach').remove([st.slice(7)]);   // 새 앱이 올린 것만 실제 파일도 지움 (드라이브 파일은 남김)
+  ok(await supabase.from('files').delete().eq('id', f.id));
+}

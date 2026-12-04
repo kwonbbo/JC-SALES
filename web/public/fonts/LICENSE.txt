@@ -1,0 +1,4 @@
+JCKR-Regular.ttf / JCKR-Bold.ttf: Noto Sans CJK KR (subset, TrueType outlines)
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name "Source".
+Licensed under the SIL Open Font License, Version 1.1 — https://openfontlicense.org
+Used by the "doc" Edge Function to draw Korean text in PDFs.

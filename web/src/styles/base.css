@@ -139,3 +139,29 @@ a { color: var(--accent-link); text-decoration: none; }
 .link { all: unset; color: var(--accent-link); cursor: pointer; }
 .chip:disabled { cursor: default; }
 @media (max-width: 679px) { .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; } .chips.scroll > * { flex: none; } }
+/* 📄 문서 */
+.dpage { display: flex; gap: var(--space-6); align-items: flex-start; min-width: 0; }
+.dform { flex: 1 1 0; } .dprev { flex: 0 0 min(46%, 680px); position: sticky; top: 16px; display: flex; flex-direction: column; gap: 6px; align-items: center; min-width: 0; }
+@media (max-width: 1023px) { .dpage { flex-direction: column; align-items: stretch; } .dprev { position: static; flex-basis: auto; } }
+.dlines { display: flex; flex-direction: column; gap: 8px; }
+.dline { display: grid; grid-template-columns: var(--dcols); padding: 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); gap: 6px; align-items: end; }
+.dline .dl-p { grid-column: 1 / -1; } .dline label { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .dline small { color: var(--text-muted); font-size: 11px; }
+@media (max-width: 679px) { .dline { grid-template-columns: 1fr 1fr !important; } .dline > button { grid-column: 1 / -1; justify-self: end; } }
+.dfile { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-primary); }
+.dfile:hover { background: var(--bg-hover); }
+.a4wrap { width: 100%; overflow: hidden; display: flex; justify-content: center; }
+.a4 { width: 595px; min-height: 842px; flex: none; transform-origin: top center; background: #fff; color: #000; padding: 30px; box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(15,15,15,.05), 0 3px 6px rgba(15,15,15,.1), 0 9px 24px rgba(15,15,15,.2); }
+.doc { font-size: 10px; line-height: 1.25; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
+.doc .dh { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 9px; } .doc .dlogo { font-size: 16px; } .doc .t75 { font-size: 7.5px; margin-top: 3px; }
+.doc .dtitle { border: 2.25px solid #8db3e2; padding: 4px 22px; font-size: 19px; font-weight: 700; letter-spacing: 6px; }
+.doc .dt { width: 100%; border-collapse: collapse; table-layout: fixed; } .doc .dt td, .doc .dt th { border: .75px solid #000; padding: 2px 3px; text-align: center; font-size: 8.5px; height: 16px; overflow-wrap: anywhere; color: #000; background: transparent; }
+.doc .co td { font-size: 9px; height: 13.5px; } .doc .co .to { text-align: left; vertical-align: top; padding: 3px 6px; } .doc .tdate { text-align: center; font-weight: 700; font-size: 11px; margin: 3px 0 6px; }
+.doc .tname { text-align: right; font-weight: 700; font-size: 10.5px; margin-top: 6px; }
+.doc .inm { position: relative; display: inline-block; } .doc .stamp-ph { position: absolute; left: 3px; top: -9px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed #B8B8B8; background: rgba(0,0,0,.04); color: #9B9A97; font-size: 7px; font-style: normal; display: flex; align-items: center; justify-content: center; }
+.doc .lead { text-align: center; font-weight: 700; font-size: 11px; margin: 13px 0 9px; }
+.doc .it th { background: #d9d9d9; font-size: 9px; font-weight: 700; } .doc .it td.l { text-align: left; } .doc .it td.r { text-align: right; } .doc .it tr.b td { font-weight: 700; font-size: 9px; }
+.doc .notes { text-align: left !important; vertical-align: top; padding: 7px 10px !important; font-size: 9.5px !important; } .doc .notes p { margin: 0 0 6px; } .doc .notes.nt { height: auto; } .doc .notes.r { text-align: right !important; }
+.doc .dfoot { display: flex; justify-content: space-between; font-size: 7.5px; margin-top: 18px; }
+.jatt > a { position: relative; } .jx { all: unset; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; }
+.jup { align-self: flex-start; cursor: pointer; border-color: var(--border-subtle); border-style: dashed; } .jup.is-busy { opacity: .6; cursor: default; }

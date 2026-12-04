@@ -11,6 +11,7 @@ import { Activities } from './pages/Activities';
 import { Calendar } from './pages/Calendar';
 import { Privacy } from './pages/Privacy';
 import { Journal } from './pages/Journal';
+import { Docs } from './pages/Docs';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -30,7 +31,7 @@ function Gate() {
       <Route path="/activities" element={<Activities />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/journal" element={<Journal />} />
-      <Route path="/docs" element={<Placeholder title="📄 문서 만들기" step={5} />} />
+      <Route path="/docs" element={<Docs />} />
       <Route path="/logistics" element={<Placeholder title="🚚 물류" step={6} />} />
       <Route path="/revenue" element={<Placeholder title="💰 매출" step={6} />} />
       <Route path="/settings" element={<Placeholder title="⚙️ 설정" step={7} />} />

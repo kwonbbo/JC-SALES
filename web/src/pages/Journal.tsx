@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAccounts, useActivities, useProducts, type Activity } from '../lib/data';
 import { md, today } from '../lib/format';
-import { deleteJournal, jTags, patchJournal, saveJournal, stLabel, stTone, useIdeaCfg, useJournal, useJournalFiles, type IdeaCfg, type JFile, type Journal as J } from '../lib/journal';
+import { deleteJournal, removeJournalFile, uploadJournalFile, jTags, patchJournal, saveJournal, stLabel, stTone, useIdeaCfg, useJournal, useJournalFiles, type IdeaCfg, type JFile, type Journal as J } from '../lib/journal';
 import { FollowupForm, IssueList } from '../components/Issues';
 import { Badge, Button, SidePanel, Skeleton, Tabs, Tag } from '../components/ui';
 
@@ -48,7 +48,8 @@ export function Journal() {
     setSel(null); act(() => deleteJournal(j)); };
   const detail = (j: J) => <JDetail j={j} cfg={cfg} files={F.get(j.id) ?? []} acc={A.get(j.account_id ?? '')?.name}
     onEdit={() => setForm({ j })} onDel={() => del(j)} onPin={() => act(() => patchJournal(j, { pinned: !j.pinned }))}
-    onStatus={v => act(() => patchJournal(j, { status: v }))} onAcc={() => nav(`/sales?sel=${j.account_id}`)} />;
+    onStatus={v => act(() => patchJournal(j, { status: v }))} onAcc={() => nav(`/sales?sel=${j.account_id}`)}
+    onUpload={fs => act(async () => { for (const f of fs) await uploadJournalFile(j, f); })} onRmFile={f => { if (confirm(`'${f.name}' 첨부를 뺄까요?`)) act(() => removeJournalFile(f)); }} />;
   const chip = (on: boolean, label: ReactNode, onClick: () => void, key: string) => <button key={key} className={'chip' + (on ? ' is-on' : '')} onClick={onClick}>{label}</button>;
 
   return <div className="with-panel">
@@ -97,11 +98,15 @@ export function Journal() {
   </div>;
 }
 
-function JDetail({ j, cfg, files, acc, onEdit, onDel, onPin, onStatus, onAcc }: { j: J; cfg: IdeaCfg; files: JFile[]; acc?: string;
-  onEdit: () => void; onDel: () => void; onPin: () => void; onStatus: (v: string) => void; onAcc: () => void }) {
+function JDetail({ j, cfg, files, acc, onEdit, onDel, onPin, onStatus, onAcc, onUpload, onRmFile }: { j: J; cfg: IdeaCfg; files: JFile[]; acc?: string;
+  onEdit: () => void; onDel: () => void; onPin: () => void; onStatus: (v: string) => void; onAcc: () => void; onUpload: (f: File[]) => Promise<unknown> | void; onRmFile: (f: JFile) => void }) {
+  const [up, setUp] = useState(false);
   return <div className="stack-s">
     {files.length > 0 && <div className="jatt">{files.map(f => <a key={f.id} href={f.url ?? '#'} target="_blank" rel="noreferrer" className={f.thumb ? 'jimg' : 'jdoc'} title={f.name ?? ''}>
-      {f.thumb ? <img src={f.thumb} alt="" /> : <>{fileIc(f)} <span className="clip">{f.name}</span></>}</a>)}</div>}
+      {f.thumb ? <img src={f.thumb} alt="" /> : <>{fileIc(f)} <span className="clip">{f.name}</span></>}
+      <button className="jx" aria-label="첨부 빼기" onClick={e => { e.preventDefault(); onRmFile(f); }}>×</button></a>)}</div>}
+    <label className={'btn btn-ghost jup' + (up ? ' is-busy' : '')}>{up ? '올리는 중…' : '📎 사진·파일 첨부'}
+      <input type="file" multiple hidden disabled={up} onChange={async e => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (!fs.length) return; setUp(true); await onUpload(fs); setUp(false); }} /></label>
     <dl className="kv"><dt>태그</dt><dd>{jTags(j).length ? jTags(j).map(t => <span key={t} className="itag">#{t}</span>) : '—'}</dd>
       <dt>품목군</dt><dd>{j.grp ?? '—'}</dd><dt>병원</dt><dd>{acc ? <button className="link" onClick={onAcc}>🏥 {acc}</button> : '—'}</dd></dl>
     <div className="cap">상태 바꾸기</div>
@@ -136,7 +141,7 @@ function JournalForm({ j, preset, cfg, onClose, onSaved }: { j?: J; preset?: str
       <select className="input" value={v.accountId} onChange={set('accountId')}><option value="">(없음)</option>
         {(accs.data ?? []).filter(a => a.kind !== '간납').slice().sort((x, y) => x.name.localeCompare(y.name, 'ko')).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
     <label className="field"><span>태그 (쉼표로)</span><input className="input" value={v.tags} onChange={set('tags')} placeholder="예: 학회, 가격, 경쟁사" /></label>
-    <p className="cap">📎 사진·파일 첨부는 아직 지금 앱에서 붙여요 (드라이브로 올리는 건 다음 단계에서 옮겨요)</p>
+    <p className="cap">📎 사진·파일은 저장한 뒤 일지를 펼쳐서 붙여요</p>
     {msg && <p className="danger">{msg}</p>}
     <div className="row end"><Button kind="ghost" onClick={onClose}>취소</Button><Button kind="primary" disabled={busy} onClick={save}>{busy ? '저장 중…' : '저장'}</Button></div>
   </div></div>;

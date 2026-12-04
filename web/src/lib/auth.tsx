@@ -28,5 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export const useAuth = () => useContext(AuthCtx);
 const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar';
 // 로그인할 때 캘린더 권한도 같이 (offline + consent = 갱신용 열쇠를 받음)
-export const signInWithGoogle = (back = '/') => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + back, scopes: CAL_SCOPE, queryParams: { access_type: 'offline', prompt: 'consent' } } });
+// connect=true: 캘린더 연결 버튼 — 동의 화면을 다시 띄워 갱신용 열쇠를 새로 받음. 평소 로그인은 동의 화면 없이
+export const signInWithGoogle = (back = '/', connect = false) => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + back, scopes: CAL_SCOPE,
+  queryParams: connect ? { access_type: 'offline', prompt: 'consent' } : { access_type: 'offline' } } });
 export const signOut = () => supabase.auth.signOut();

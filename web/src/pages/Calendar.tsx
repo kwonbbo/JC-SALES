@@ -69,7 +69,7 @@ export function Calendar() {
   if (!connected) return <div className="stack"><h1>📅 일정</h1>
     <div className="boxed stack-s"><b>구글 캘린더를 연결해 주세요</b><span className="muted">한 번만 하면 돼요. 구글 로그인 화면에서 '캘린더 보기·편집' 권한을 허용하면 이 앱이 일정을 바로 읽고 써요 (Apps Script 없이).</span>
       {st.error && <span className="danger">{String((st.error as Error).message)}</span>}
-      <Button kind="primary" onClick={() => signInWithGoogle('/calendar')}>구글 캘린더 연결</Button></div></div>;
+      <Button kind="primary" onClick={() => signInWithGoogle('/calendar', true)}>구글 캘린더 연결</Button></div></div>;
 
   const t0 = today(), ym = anchor.slice(0, 7);
   const ttl = mode === 'month' ? `${anchor.slice(0, 4)}년 ${Number(anchor.slice(5, 7))}월` : `${md(from)} – ${md(to)}`;

@@ -165,3 +165,13 @@ a { color: var(--accent-link); text-decoration: none; }
 .doc .dfoot { display: flex; justify-content: space-between; font-size: 7.5px; margin-top: 18px; }
 .jatt > a { position: relative; } .jx { all: unset; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; }
 .jup { align-self: flex-start; cursor: pointer; border-color: var(--border-subtle); border-style: dashed; } .jup.is-busy { opacity: .6; cursor: default; }
+/* 🚚 물류 · 💰 매출 */
+.tnum { font-variant-numeric: tabular-nums; } .big { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.tline { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border-subtle); align-items: center; width: 100%; }
+.tline .td { flex: 0 0 72px; } button.tline.hit { all: unset; box-sizing: border-box; display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border-subtle); align-items: center; width: 100%; cursor: pointer; }
+button.tline.hit:hover { background: var(--bg-hover); }
+.chart { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 16px; } .chart svg { width: 100%; height: auto; display: block; }
+.chart .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; } .chart .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.chart path.bar:hover { opacity: .8; }
+.bar2 { height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden; min-width: 60px; } .bar2 i { display: block; height: 100%; border-radius: 3px; background: #2383E2; }
+.chart-scroll { overflow-x: auto; } @media (max-width: 679px) { .chart-scroll svg { min-width: 720px; } }

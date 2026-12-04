@@ -10,6 +10,7 @@ import { Placeholder } from './pages/Placeholder';
 import { Activities } from './pages/Activities';
 import { Calendar } from './pages/Calendar';
 import { Privacy } from './pages/Privacy';
+import { Journal } from './pages/Journal';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -28,7 +29,7 @@ function Gate() {
       <Route path="/sales" element={<SalesBoard />} />
       <Route path="/activities" element={<Activities />} />
       <Route path="/calendar" element={<Calendar />} />
-      <Route path="/journal" element={<Placeholder title="📓 일지 · 이슈" step={4} />} />
+      <Route path="/journal" element={<Journal />} />
       <Route path="/docs" element={<Placeholder title="📄 문서 만들기" step={5} />} />
       <Route path="/logistics" element={<Placeholder title="🚚 물류" step={6} />} />
       <Route path="/revenue" element={<Placeholder title="💰 매출" step={6} />} />

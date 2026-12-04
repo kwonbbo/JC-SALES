@@ -124,3 +124,18 @@ textarea.input { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
 .ag .dd { flex: 0 0 72px; font-size: 13px; color: var(--text-secondary); } .ag .dd b { display: block; font-size: 20px; color: var(--text-primary); } .ag .ad.td .dd b { color: #EB5757; }
 a { color: var(--accent-link); text-decoration: none; }
 @media (max-width: 679px) { .mg .dc { min-height: 64px; padding: 2px; } .mg .ep { font-size: 10.5px; padding: 0 3px; } .wk { grid-template-columns: 1fr; } }
+/* 📓 일지 */
+.jquick { gap: 8px; } .jquick textarea { resize: vertical; min-height: 56px; }
+.jlist { display: flex; flex-direction: column; gap: var(--space-2); }
+.jcard { padding: 0; gap: 0; } .jcard.is-sel { border-color: var(--accent-primary); } .jcard.is-pin { background: var(--bg-hover); }
+.jhit { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; cursor: pointer; width: 100%; }
+.jhit:focus-visible { outline: 2px solid var(--accent-primary); border-radius: var(--radius-lg); }
+.jbody { color: var(--text-primary); } .jbody.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.itag { display: inline-block; padding: 0 5px; margin-right: 2px; border-radius: 4px; background: var(--badge-blue-bg); color: var(--badge-blue-fg); font-size: .92em; }
+.jsep { width: 1px; align-self: stretch; background: var(--border-subtle); margin: 0 4px; } .jpin-n { align-self: center; margin-left: 4px; }
+.jinline { padding: 0 12px 12px; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.jatt { display: flex; flex-wrap: wrap; gap: 6px; } .jimg img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-subtle); }
+.jdoc { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 13px; }
+.link { all: unset; color: var(--accent-link); cursor: pointer; }
+.chip:disabled { cursor: default; }
+@media (max-width: 679px) { .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; } .chips.scroll > * { flex: none; } }

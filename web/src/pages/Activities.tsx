@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { useAccounts, useActivities, useProducts, pName, type Activity } from '../lib/data';
 import { dday, md, today } from '../lib/format';
-import { addFollowup } from '../lib/actions';
-import { ActivityForm, refreshActs } from '../components/ActivityForm';
+import { ActivityForm } from '../components/ActivityForm';
+import { FollowupForm, IssueList } from '../components/Issues';
 import { Badge, Button, DataTable, Kpi, SidePanel, Skeleton, Tabs, Tag, type Col } from '../components/ui';
 import type { BadgeTone } from '../lib/stages';
 
 type Tab = 'all' | 'issue' | 'next';
 const PERIODS: [string, string][] = [['7', '7일'], ['30', '30일'], ['90', '90일'], ['all', '전체']];
-const TYPE_TONE: Record<string, BadgeTone> = { 방문: 'blue', 전화: 'gray', 이메일: 'gray', 데모: 'purple', 설명회: 'purple', 학회: 'yellow', 이슈: 'red', 팔로업: 'yellow' };
+const TYPE_TONE: Record<string, BadgeTone> = { 방문: 'blue', 전화: 'gray', 이메일: 'gray', 데모: 'purple', 설명회: 'purple', 학회: 'yellow', 이슈: 'red', 팔로업: 'yellow', 일지: 'purple' };
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
 export function Activities() {
@@ -60,14 +59,7 @@ export function Activities() {
         <DataTable rows={list.slice(0, 300)} cols={cols} rowKey={t => t.id} selected={sel} onRow={t => setSel(sel === t.id ? null : t.id)} empty="이 기간에 활동이 없어요." />
         <div className="cap">{list.length}건{list.length > 300 ? ' · 처음 300건만' : ''}</div>
       </>}
-      {tab === 'issue' && (issues.length ? <div className="stack-s">{issues.map(t => { const fus = all.filter(x => x.issue_id === t.id);
-        return <div key={t.id} className="card static">
-          <div className="row"><b className="strong grow">{A.get(t.account_id ?? '')?.name}</b><span className="cap">{md(t.act_date)} 발생{t.product_id ? ' · ' + pName(P.get(t.product_id)) : ''}</span></div>
-          <div className="pre">{t.content}</div>
-          {fus.map(f => <div key={f.id} className="cap">↳ {md(f.act_date)} {f.content}</div>)}
-          <div className="row"><span className={'grow cap ' + (t.next_date && dday(t.next_date) < 0 ? 'danger' : '')}>{t.next_date ? `다음 팔로업 ${md(t.next_date)}` : '다음 팔로업일 없음'}</span>
-            <Button onClick={() => setFu(t)}>팔로업 · 해결</Button></div>
-        </div>; })}</div> : <div className="empty">열린 이슈가 없어요 🎉</div>)}
+      {tab === 'issue' && <IssueList issues={issues} all={all} A={A} P={P} onFollow={setFu} />}
       {tab === 'next' && <DataTable rows={nexts.slice(0, 300)} rowKey={a => a.id} onRow={a => nav(`/sales?sel=${a.id}`)} cols={[
         { key: 'd', label: '날짜', width: 120, render: a => <span className={dday(a.next_date!) < 0 ? 'danger' : dday(a.next_date!) === 0 ? 'strong' : 'muted'}>{md(a.next_date)}{dday(a.next_date!) < 0 ? ` · ${-dday(a.next_date!)}일 지연` : dday(a.next_date!) === 0 ? ' · 오늘' : ''}</span> },
         { key: 'a', label: '거래처', render: a => <><b className="strong">{a.name}</b><Tag>{a.kind}</Tag></> },
@@ -84,22 +76,4 @@ export function Activities() {
     {form && <ActivityForm onClose={() => setForm(false)} />}
     {fu && <FollowupForm issue={fu} name={A.get(fu.account_id ?? '')?.name ?? ''} onClose={() => setFu(null)} />}
   </div>;
-}
-
-function FollowupForm({ issue, name, onClose }: { issue: Activity; name: string; onClose: () => void }) {
-  const qc = useQueryClient();
-  const [text, setText] = useState(''), [date, setDate] = useState(today()), [resolve, setResolve] = useState(false), [next, setNext] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
-  const save = async () => { setBusy(true); setMsg('');
-    try { await addFollowup({ issueId: issue.id, content: text, date, resolve, nextDate: next }); await refreshActs(qc); onClose(); }
-    catch (e) { setMsg('저장 못 했어요: ' + String((e as Error).message ?? e)); setBusy(false); } };
-  return <div className="overlay" onClick={onClose}><div className="dialog" role="dialog" aria-label="이슈 팔로업" onClick={e => e.stopPropagation()}>
-    <div className="row"><h2 className="grow">이슈 팔로업 <span className="muted">· {name}</span></h2><Button kind="icon" icon="x" aria-label="닫기" onClick={onClose} /></div>
-    <div className="boxed pre cap">{issue.content}</div>
-    <label className="field"><span>날짜</span><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
-    <label className="field"><span>팔로업 내용</span><textarea className="input" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="무엇을 했나요?" /></label>
-    <label className="row"><input type="checkbox" checked={resolve} onChange={e => setResolve(e.target.checked)} /> 이걸로 해결됨</label>
-    {!resolve && <label className="field"><span>다음 팔로업일</span><input className="input" type="date" value={next} onChange={e => setNext(e.target.value)} /></label>}
-    {msg && <p className="danger">{msg}</p>}
-    <div className="row end"><Button kind="ghost" onClick={onClose}>취소</Button><Button kind="primary" disabled={busy} onClick={save}>{busy ? '저장 중…' : resolve ? '해결로 저장' : '저장'}</Button></div>
-  </div></div>;
 }

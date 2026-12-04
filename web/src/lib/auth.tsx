@@ -16,11 +16,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSt({ loading: false, session, allowed: !!data && data.length > 0, email });
     };
     supabase.auth.getSession().then(({ data }) => check(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { check(s); });
+    const { data: sub } = supabase.auth.onAuthStateChange((ev, s) => {
+      // 구글 캘린더 권한까지 받은 로그인이면 갱신용 열쇠를 서버(Edge Function)에 맡김 — 이 열쇠는 로그인 직후 한 번만 와요
+      if (ev === 'SIGNED_IN' && s?.provider_refresh_token) supabase.functions.invoke('gcal', { body: { action: 'connect', refresh_token: s.provider_refresh_token } }).catch(() => {});
+      check(s);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
   return <AuthCtx.Provider value={st}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);
-export const signInWithGoogle = () => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar';
+// 로그인할 때 캘린더 권한도 같이 (offline + consent = 갱신용 열쇠를 받음)
+export const signInWithGoogle = (back = '/') => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + back, scopes: CAL_SCOPE, queryParams: { access_type: 'offline', prompt: 'consent' } } });
 export const signOut = () => supabase.auth.signOut();

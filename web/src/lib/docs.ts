@@ -26,7 +26,7 @@ export const useDocFiles = () => useQuery({ queryKey: ['doc-files'], queryFn: as
   if (error) throw error; return (data ?? []) as DocFile[]; } });
 export async function makeDoc(body: unknown) {
   const { data, error } = await supabase.functions.invoke('doc', { body });
-  if (error) { let m = error.message; try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) m = j.error; } catch { /* */ } throw new Error(m); }
-  if (data?.error) throw new Error(data.error);
-  return data as { id: string; name: string; no: string; url: string; download: string; stamped: boolean; logo: boolean };
+  if (error) { let m = error.message, code = ''; try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) { m = j.error; code = j.code ?? ''; } } catch { /* */ } throw Object.assign(new Error(m), { code }); }
+  if (data?.error) throw Object.assign(new Error(data.error), { code: data.code ?? '' });
+  return data as { id: string; name: string; no: string; url: string; stamped: boolean; logo: boolean };
 }

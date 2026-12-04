@@ -4,6 +4,7 @@ import { useAccounts, useLinks, useProducts, type Product } from '../lib/data';
 import { md, today } from '../lib/format';
 import { COMPANY, DEFAULT_REPS, DOC_KINDS, REPS, RIGHT, docKo, docN, docRows, makeDoc, useDocFiles, useSlips, type DocKind, type DocModel } from '../lib/docs';
 import { Button, Skeleton } from '../components/ui';
+import { signInWithGoogle } from '../lib/auth';
 
 type L = { productId: string; qty: number; price: number; lot: string; note: string };
 const KINDS = Object.keys(DOC_KINDS) as DocKind[];
@@ -16,7 +17,7 @@ export function Docs() {
   const [kind, setKind] = useState<DocKind>((KINDS.includes(sp.get('kind') as DocKind) ? sp.get('kind') : '견적서') as DocKind);
   const [aid, setAid] = useState(sp.get('aid') ?? ''), [date, setDate] = useState(today()), [valid, setValid] = useState(addDays(today(), 30));
   const [slip, setSlip] = useState(''), [memo, setMemo] = useState(''), [reps, setReps] = useState<string[]>(DEFAULT_REPS), [lines, setLines] = useState<L[]>([blank()]);
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [last, setLast] = useState<{ name: string; url: string; stamped: boolean } | null>(null);
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [needDrive, setNeedDrive] = useState(false), [last, setLast] = useState<{ name: string; url: string; stamped: boolean } | null>(null);
   const slips = useSlips(aid), K = DOC_KINDS[kind];
   const P = useMemo(() => new Map((prods.data ?? []).map(p => [p.id, p])), [prods.data]);
   const A = useMemo(() => new Map((accs.data ?? []).map(a => [a.id, a])), [accs.data]);
@@ -35,13 +36,13 @@ export function Docs() {
     lines: lines.filter(l => l.productId).map(l => { const p = P.get(l.productId); return { name: p?.doc_name || p?.name || '', spec: p?.spec ?? '', unit: p?.unit ?? '', qty: l.qty, price: K.noPrice ? 0 : l.price, lot: K.lot ? l.lot : '', note: l.note }; }) };
   const dcols = ['80px', !K.noPrice && '120px', K.lot && 'minmax(0,1.2fr)', 'minmax(0,1fr)', '36px'].filter(Boolean).join(' ');
   const mine = (files.data ?? []).filter(f => !aid || f.account_id === aid).slice(0, 8);
-  const make = async () => { setMsg('');
+  const make = async () => { setMsg(''); setNeedDrive(false);
     if (!aid) { setMsg('받는 곳을 골라주세요'); return; }
     const ls = lines.filter(l => l.productId && l.qty > 0); if (!ls.length) { setMsg('품목을 1개 이상 넣어주세요'); return; }
     setBusy(true);
     try { const r = await makeDoc({ kind, accountId: aid, date, valid, memo, reps, lines: ls }); setLast({ name: r.name, url: r.url, stamped: r.stamped });
       qc.invalidateQueries({ queryKey: ['doc-files'] }); window.open(r.url, '_blank'); }
-    catch (e) { setMsg('PDF를 못 만들었어요: ' + String((e as Error).message ?? e)); }
+    catch (e) { setMsg('PDF를 못 만들었어요: ' + String((e as Error).message ?? e)); if ((e as { code?: string }).code === 'need_drive') setNeedDrive(true); }
     setBusy(false); };
 
   return <div className="dpage">
@@ -70,8 +71,10 @@ export function Docs() {
         onClick={() => setReps(reps.includes(r.name) ? reps.filter(x => x !== r.name) : [...reps, r.name])}>{r.name} {r.title}</button>)}</div></div>
       <label className="field"><span>안내 문구 (줄마다 ● 하나)</span><textarea className="input" rows={3} value={memo} onChange={e => setMemo(e.target.value)} placeholder="예: 발주 단위 1BOX(10EA) 입니다." /></label>
       {msg && <p className="danger">{msg}</p>}
+      {needDrive && <div className="card static"><b>📁 구글 드라이브 연결이 한 번 필요해요</b><p className="cap">PDF를 거래처 드라이브 폴더에 저장하려면 권한이 필요해요. 구글 화면에서 드라이브·캘린더를 체크하고 계속을 눌러 주세요. 돌아오면 다시 'PDF로 저장'을 눌러 주세요.</p>
+        <span><Button kind="primary" onClick={() => signInWithGoogle('/docs', true)}>구글 드라이브 연결</Button></span></div>}
       <div className="row wrap"><Button kind="primary" disabled={busy} onClick={make}>{busy ? 'PDF 만드는 중…' : 'PDF로 저장'}</Button>
-        {last ? <a href={last.url} target="_blank" rel="noreferrer">📎 {last.name}{last.stamped ? '' : ' (인감 없음)'}</a> : <span className="cap">인감이 찍힌 PDF가 만들어지고 거래처 파일 목록에도 남아요</span>}</div>
+        {last ? <a href={last.url} target="_blank" rel="noreferrer">📎 {last.name}{last.stamped ? '' : ' (인감 없음)'}</a> : <span className="cap">인감이 찍힌 PDF가 구글 드라이브 거래처 폴더에 저장되고 파일 목록에도 남아요</span>}</div>
       {mine.length > 0 && <div className="field"><span>{aid ? '이 거래처 최근 문서' : '최근 문서'}</span><div className="stack-s">{mine.map(f =>
         <a key={f.id} className="dfile" href={f.url ?? '#'} target="_blank" rel="noreferrer"><span>📄</span><span className="grow clip">{f.name}</span><span className="cap">{md(f.created_at.slice(0, 10))}</span></a>)}</div></div>}
     </div>

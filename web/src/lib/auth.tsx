@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthCtx.Provider value={st}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);
-const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar';
+const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/drive';   // 캘린더 + 드라이브(문서 PDF를 거래처 폴더에 저장)
 // 로그인할 때 캘린더 권한도 같이 (offline + consent = 갱신용 열쇠를 받음)
 // connect=true: 캘린더 연결 버튼 — 동의 화면을 다시 띄워 갱신용 열쇠를 새로 받음. 평소 로그인은 동의 화면 없이
 export const signInWithGoogle = (back = '/', connect = false) => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + back, scopes: CAL_SCOPE,

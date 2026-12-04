@@ -104,3 +104,5 @@ textarea.input { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
   .clip { max-width: 180px; }
   .dialog { padding: var(--space-4); } .overlay { padding: 24px 8px; }
 }
+.pre { white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+.card.static { cursor: default; gap: 8px; }

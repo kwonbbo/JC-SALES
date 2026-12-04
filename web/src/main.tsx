@@ -7,6 +7,7 @@ import { AppShell } from './components/AppShell';
 import { Login } from './pages/Login';
 import { SalesBoard } from './pages/SalesBoard';
 import { Placeholder } from './pages/Placeholder';
+import { Activities } from './pages/Activities';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -22,7 +23,7 @@ function Gate() {
     <Route element={<AppShell />}>
       <Route index element={<Navigate to="/sales" replace />} />
       <Route path="/sales" element={<SalesBoard />} />
-      <Route path="/activities" element={<Placeholder title="📝 영업 활동" step={2} />} />
+      <Route path="/activities" element={<Activities />} />
       <Route path="/calendar" element={<Placeholder title="📅 일정" step={3} />} />
       <Route path="/journal" element={<Placeholder title="📓 일지 · 이슈" step={4} />} />
       <Route path="/docs" element={<Placeholder title="📄 문서 만들기" step={5} />} />

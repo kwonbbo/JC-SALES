@@ -32,7 +32,8 @@ export async function renderDoc(lib: Lib, fontkit: unknown, fonts: { r: Uint8Arr
   const { PDFDocument, rgb } = lib, K = DOC_KINDS[d.kind], C = d.C;
   const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
   pdf.setTitle(`${d.kind} ${d.no}`); pdf.setAuthor(C.name); pdf.setCreator('JC 영업관리');
-  const R = await pdf.embedFont(fonts.r, { subset: true }), B = await pdf.embedFont(fonts.b, { subset: true });
+  // subset: true는 pdf-lib+fontkit에서 한글·숫자 일부가 빠지는 문제 → 글꼴을 자주 쓰는 한글 2,350자로 줄여(약 400KB) 통째로 넣음
+  const R = await pdf.embedFont(fonts.r, { subset: false }), B = await pdf.embedFont(fonts.b, { subset: false });
   const PW = 595.28, PH = 841.89, M = 30, W = PW - M * 2, page = pdf.addPage([PW, PH]);
   const black = rgb(0, 0, 0), gray = rgb(0.851, 0.851, 0.851), blue = rgb(0.553, 0.702, 0.886), LW = 0.75;
   const Y = (t: number) => PH - t;   // 위에서부터 잰 거리 → pdf 좌표

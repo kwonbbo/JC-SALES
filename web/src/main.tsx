@@ -9,6 +9,7 @@ import { SalesBoard } from './pages/SalesBoard';
 import { Placeholder } from './pages/Placeholder';
 import { Activities } from './pages/Activities';
 import { Calendar } from './pages/Calendar';
+import { Privacy } from './pages/Privacy';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -17,6 +18,7 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, ref
 
 function Gate() {
   const { loading, session, allowed, email } = useAuth();
+  if (window.location.pathname === '/privacy') return <Privacy />;   // 로그인 없이 보이는 페이지
   if (loading) return <div className="login"><div className="cap">불러오는 중…</div></div>;
   if (!session) return <Login />;
   if (!allowed) return <Login denied email={email} />;

@@ -175,3 +175,15 @@ button.tline.hit:hover { background: var(--bg-hover); }
 .chart path.bar:hover { opacity: .8; }
 .bar2 { height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden; min-width: 60px; } .bar2 i { display: block; height: 100%; border-radius: 3px; background: #2383E2; }
 .chart-scroll { overflow-x: auto; } @media (max-width: 679px) { .chart-scroll svg { min-width: 720px; } }
+/* ⚙️ 설정 */
+.set-page { max-width: 920px; } .set-nav { position: sticky; top: 0; z-index: 2; background: var(--bg-main); padding: 6px 0; } .set-nav a { text-decoration: none; color: var(--text-primary); }
+.set-sec { gap: 12px; scroll-margin-top: 56px; } .set-sec h2 { margin: 0; font-size: 18px; } .set-foot { border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.set-list { display: flex; flex-direction: column; gap: 6px; } .set-row { display: flex; gap: 6px; align-items: center; }
+.set-row.wrap { flex-wrap: wrap; } .set-short { width: 110px; } .set-kind { width: 150px; } .set-ic { width: 52px; text-align: center; } .set-todo { width: 200px; } .set-desc { flex: 1 1 100%; min-height: 40px; }
+.set-days { display: flex; align-items: center; gap: 4px; } .set-days .input { width: 64px; }
+.set-color { width: 36px; height: 32px; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: none; }
+.set-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.set-ord { display: inline-flex; flex: none; } .iconbtn { all: unset; width: 26px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); color: var(--text-secondary); cursor: pointer; flex: none; }
+.iconbtn:hover:not(:disabled) { background: var(--bg-hover); } .iconbtn:disabled { opacity: .3; cursor: default; }
+.set-row.wrap .set-desc { margin-left: 52px; margin-right: 32px; } .set-row.wrap { padding-bottom: 6px; border-bottom: 1px solid var(--border-subtle); }
+@media (max-width: 679px) { .set-nav { position: static; } .set-row { flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); } .set-row > input.grow { flex: 1 1 calc(100% - 64px); } .set-row.wrap .set-desc { margin-right: 0; } .set-kind, .set-todo { flex: 1 1 140px; width: auto; } .set-short { flex: 1 1 90px; } .set-row.wrap .set-desc { margin-left: 0; } .kv { grid-template-columns: 64px 1fr; } }

@@ -6,7 +6,6 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { AppShell } from './components/AppShell';
 import { Login } from './pages/Login';
 import { SalesBoard } from './pages/SalesBoard';
-import { Placeholder } from './pages/Placeholder';
 import { Activities } from './pages/Activities';
 import { Calendar } from './pages/Calendar';
 import { Privacy } from './pages/Privacy';
@@ -14,6 +13,7 @@ import { Journal } from './pages/Journal';
 import { Docs } from './pages/Docs';
 import { Logistics } from './pages/Logistics';
 import { Revenue } from './pages/Revenue';
+import { Settings } from './pages/Settings';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -36,7 +36,7 @@ function Gate() {
       <Route path="/docs" element={<Docs />} />
       <Route path="/logistics" element={<Logistics />} />
       <Route path="/revenue" element={<Revenue />} />
-      <Route path="/settings" element={<Placeholder title="⚙️ 설정" step={7} />} />
+      <Route path="/settings" element={<Settings />} />
       <Route path="*" element={<Navigate to="/sales" replace />} />
     </Route>
   </Routes>;

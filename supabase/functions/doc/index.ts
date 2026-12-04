@@ -20,7 +20,9 @@ let FONTS: { r: Uint8Array; b: Uint8Array } | null = null;
 async function fonts() {
   if (FONTS) return FONTS;
   for (const s of SITES) { try {
-    const [r, b] = await Promise.all(['Regular', 'Bold'].map(async w => { const x = await fetch(`${s}/fonts/JCKR2-${w}.ttf`); if (!x.ok) throw new Error(String(x.status)); return new Uint8Array(await x.arrayBuffer()); }));
+    const [r, b] = await Promise.all(['Regular', 'Bold'].map(async w => { const x = await fetch(`${s}/fonts/JCKR2-${w}.ttf`); if (!x.ok) throw new Error(String(x.status));
+      const u = new Uint8Array(await x.arrayBuffer()); if (u[0] !== 0 || u[1] !== 1 || u[2] !== 0 || u[3] !== 0) throw new Error('글꼴 아님');   // 없는 파일이면 앱 화면(HTML)이 200으로 와서 → TrueType 머리 확인
+      return u; }));
     return (FONTS = { r, b }); } catch { /* 다음 주소 */ } }
   throw new Error('한글 글꼴을 못 받았어요 (앱 주소 /fonts/)');
 }

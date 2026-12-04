@@ -1,0 +1,39 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider, useAuth } from './lib/auth';
+import { AppShell } from './components/AppShell';
+import { Login } from './pages/Login';
+import { SalesBoard } from './pages/SalesBoard';
+import { Placeholder } from './pages/Placeholder';
+import './styles/tokens.css';
+import './styles/base.css';
+
+document.documentElement.dataset.theme = localStorage.getItem('jc-theme') === 'dark' ? 'dark' : 'light';
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: true, retry: 1 } } });
+
+function Gate() {
+  const { loading, session, allowed, email } = useAuth();
+  if (loading) return <div className="login"><div className="cap">불러오는 중…</div></div>;
+  if (!session) return <Login />;
+  if (!allowed) return <Login denied email={email} />;
+  return <Routes>
+    <Route element={<AppShell />}>
+      <Route index element={<Navigate to="/sales" replace />} />
+      <Route path="/sales" element={<SalesBoard />} />
+      <Route path="/activities" element={<Placeholder title="📝 영업 활동" step={2} />} />
+      <Route path="/calendar" element={<Placeholder title="📅 일정" step={3} />} />
+      <Route path="/journal" element={<Placeholder title="📓 일지 · 이슈" step={4} />} />
+      <Route path="/docs" element={<Placeholder title="📄 문서 만들기" step={5} />} />
+      <Route path="/logistics" element={<Placeholder title="🚚 물류" step={6} />} />
+      <Route path="/revenue" element={<Placeholder title="💰 매출" step={6} />} />
+      <Route path="/settings" element={<Placeholder title="⚙️ 설정" step={7} />} />
+      <Route path="*" element={<Navigate to="/sales" replace />} />
+    </Route>
+  </Routes>;
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode>
+  <QueryClientProvider client={qc}><AuthProvider><BrowserRouter><Gate /></BrowserRouter></AuthProvider></QueryClientProvider>
+</StrictMode>);

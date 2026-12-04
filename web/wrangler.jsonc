@@ -1,0 +1,10 @@
+// Cloudflare Workers (정적 화면만): 빌드한 dist를 올리고, 없는 주소는 index.html로 (화면 안 주소 이동)
+{
+  "name": "jc-sales",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "preview_urls": true
+}

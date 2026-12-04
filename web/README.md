@@ -2,10 +2,11 @@
 
 설계안: React + Vite + TypeScript · Supabase를 화면에서 직접 (구글 로그인 + RLS) · Cloudflare Pages
 
-## Cloudflare Pages 설정
-- 저장소: kwonbbo/JC-SALES · 루트 디렉터리: `web`
-- 빌드 명령: `npm run build` · 출력 폴더: `dist`
-- 프로덕션 브랜치: `main` (미리보기: 그 밖의 브랜치 → 브랜치마다 미리보기 주소)
+## Cloudflare Workers 설정 (Workers & Pages › Create application › From Git repository)
+- 저장소: kwonbbo/JC-SALES · 프로젝트 이름: `jc-sales` · Advanced › 루트 디렉터리(Path): `web`
+- Build command: `npm run build` · Deploy command: `npx wrangler deploy`
+- Non-production branch deploy command: `npx wrangler versions upload` → 브랜치마다 미리보기 주소
+- 설정 파일: `wrangler.jsonc` (dist를 올리고, 없는 주소는 index.html로)
 
 ## 보안
 - 화면에는 공개 열쇠(publishable)만 들어가요. 데이터는 RLS가 지켜요: 로그인했고 `app_users` 표에 있는 사람만 읽고 써요.

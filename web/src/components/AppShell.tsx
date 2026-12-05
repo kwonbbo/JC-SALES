@@ -12,6 +12,9 @@ export const NAV = [
 const TABS = [['/sales', 'sales', '영업'], ['/calendar', 'cal', '일정'], ['/journal', 'note', '일지'], ['/docs', 'doc', '문서']] as const;
 const TITLE: Record<string, string> = Object.fromEntries(NAV.flatMap(g => g.items.map(([p, , l]) => [p, l])));
 
+// 미리보기 주소(react-web-…)에서만 띠를 보여줌
+const PREVIEW = typeof window !== 'undefined' && /^react-web-|^localhost|^127\./.test(window.location.hostname);
+
 export function AppShell() {
   const { email } = useAuth();
   const loc = useLocation();
@@ -36,7 +39,7 @@ export function AppShell() {
         <span className="grow" />
         <button className="btn btn-icon" aria-label="다크모드" title="다크모드" onClick={() => setDark(d => !d)}><Icon name="moon" /></button>
       </header>
-      <main className="page"><Outlet /></main>
+      <main className="page">{PREVIEW && <div className="preview-band" role="status">🧪 미리보기 — 정식 앱이 아니에요 (데이터는 진짜라 저장하면 그대로 반영돼요)</div>}<Outlet /></main>
     </div>
     <nav className="tabbar" aria-label="아래 메뉴">
       {TABS.map(([p, ic, l]) => <NavLink key={p} to={p} className={({ isActive }) => 'tb' + (isActive ? ' is-on' : '')}><Icon name={ic} size={20} /><span>{l}</span></NavLink>)}

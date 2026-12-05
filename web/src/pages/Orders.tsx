@@ -135,17 +135,17 @@ function InboundList() {
   return <>
     <div className="row wrap filters">
       <div className="chips">{([['open', `입고 대기 ${cnt(false)}`], ['done', `입고 완료 ${cnt(true)}`], ['all', '전체']] as [View, string][]).map(([k, l]) => <button key={k} className={'chip' + (view === k ? ' is-on' : '')} onClick={() => setView(k)}>{l}</button>)}</div>
-      <span className="grow" /><Button kind="primary" icon="plus" onClick={() => setSel('new')}>입고 예정 등록</Button>
+      <span className="grow" /><Button onClick={() => setSel('now')}>바로 입고</Button><Button kind="primary" icon="plus" onClick={() => setSel('new')}>입고 예정 등록</Button>
     </div>
     <DataTable rows={list.slice(0, 300)} cols={cols} rowKey={o => o.id} selected={sel} onRow={o => setSel(o.id)} empty={view === 'open' ? '기다리는 입고가 없어요.' : undefined} />
-    {sel && <InboundForm key={sel} o={ib.data!.find(o => o.id === sel)} vendors={[...new Set(ib.data!.map(o => o.vendor).filter(Boolean) as string[])]} onClose={() => setSel(null)} onSaved={setSel} />}
+    {sel && <InboundForm key={sel} now={sel === 'now'} o={ib.data!.find(o => o.id === sel)} vendors={[...new Set(ib.data!.map(o => o.vendor).filter(Boolean) as string[])]} onClose={() => setSel(null)} onSaved={setSel} />}
   </>;
 }
 
 type IRow = { productId: string; qty: string; price: string; lot: string; expiry: string };
-function InboundForm({ o, vendors, onClose, onSaved }: { o?: Inbound; vendors: string[]; onClose: () => void; onSaved: (id: string) => void }) {
+function InboundForm({ o, now, vendors, onClose, onSaved }: { o?: Inbound; now?: boolean; vendors: string[]; onClose: () => void; onSaved: (id: string) => void }) {
   const qc = useQueryClient(), prods = useProducts();
-  const [eta, setEta] = useState(o?.eta ?? ''), [vendor, setVendor] = useState(o?.vendor ?? ''), [memo, setMemo] = useState(o?.memo ?? '');
+  const [eta, setEta] = useState(o?.eta ?? (now ? today() : '')), [vendor, setVendor] = useState(o?.vendor ?? ''), [memo, setMemo] = useState(o?.memo ?? '');
   const [items, setItems] = useState<IRow[]>(() => (o?.items ?? []).map(i => ({ productId: i.productId, qty: String(i.qty || ''), price: String(i.price ?? ''), lot: i.lot ?? '', expiry: i.expiry ?? '' })).concat(o ? [] : [{ productId: '', qty: '', price: '', lot: '', expiry: '' }]));
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const plist = (prods.data ?? []).filter(p => p.type !== '대분류' && p.active !== false), done = o?.status === IN_DONE;
@@ -153,15 +153,15 @@ function InboundForm({ o, vendors, onClose, onSaved }: { o?: Inbound; vendors: s
   const refresh = () => Promise.all(['inbounds', 'logi', 'lots-all', 'ledger-at'].map(k => qc.invalidateQueries({ queryKey: [k] })));
   const run = async (status?: string) => { setBusy(true); setMsg('');
     try { const r = await saveInbound({ id: o?.id, eta, vendor, memo, items, ...(status ? { status } : {}) }, o, cost);
-      await refresh(); setMsg('✅ 저장했어요' + (status === IN_DONE ? ' · 재고에 더했어요' : done && status ? ' · 재고를 되돌렸어요' : '') + (r.cal ? ` (캘린더는 못 넣음: ${r.cal})` : '')); if (!o) onSaved(r.id); } catch (e) { setMsg('❌ ' + err(e)); } setBusy(false); };
+      await refresh(); setMsg('✅ 저장했어요' + (status === IN_DONE ? ' · 재고에 더했어요' : done && status ? ' · 재고를 되돌렸어요' : '') + (r.cal ? ` (캘린더는 못 넣음: ${r.cal})` : '')); if (!o && status === IN_DONE) onClose(); else if (!o) onSaved(r.id); } catch (e) { setMsg('❌ ' + err(e)); } setBusy(false); };
   const del = async () => { if (!o || !confirm('이 입고 예정을 지울까요?')) return; setBusy(true); try { await deleteInbound(o); await refresh(); onClose(); } catch (e) { setMsg('❌ ' + err(e)); setBusy(false); } };
   const setI = (i: number, k: keyof IRow, v: string) => setItems(x => x.map((y, j) => j === i ? { ...y, [k]: v } : y));
   const tot = items.reduce((a, i) => a + (Number(i.qty) || 0) * (Number(i.price) || 0), 0);
-  return <Dialog title={o ? `입고 · ${o.vendor || md(o.eta)}` : '새 입고 예정'} onClose={onClose}>
+  return <Dialog title={o ? `입고 · ${o.vendor || md(o.eta)}` : now ? '바로 입고 (지금 들어온 물건)' : '새 입고 예정'} onClose={onClose}>
     {o && <div className="chips">{IN_ST.map(st => <button key={st} className={'chip' + (o.status === st ? ' is-on' : '')} disabled={busy || o.status === st}
       onClick={() => confirm(st === IN_DONE ? '입고 완료로 바꾸면 재고에 더해져요 (Lot·유효기간 포함). 바꿀까요?' : '입고 완료를 되돌리면 더했던 재고가 빠져요. 되돌릴까요?') ? run(st) : null}>{st}</button>)}</div>}
     <div className="m-form">
-      <F label="입고 예정일 *"><input className="input" type="date" value={eta} onChange={e => setEta(e.target.value)} /></F>
+      <F label={now ? '입고일 *' : '입고 예정일 *'}><input className="input" type="date" value={eta} onChange={e => setEta(e.target.value)} /></F>
       <F label="공급처"><input className="input" list="ib-vendors" value={vendor} onChange={e => setVendor(e.target.value)} /><datalist id="ib-vendors">{vendors.map(v => <option key={v} value={v} />)}</datalist></F>
       <F label="품목 · 수량 · 단가 · Lot · 유효기간" wide><div className="stack m-gap">{items.map((it, i) => <div key={i} className="o-item i">
         <select className="input" value={it.productId} disabled={done} onChange={e => setI(i, 'productId', e.target.value)}><option value="">품목</option>{plist.map(p => <option key={p.id} value={p.id}>{pn(p)}{p.spec ? ` [${p.spec}]` : ''}</option>)}</select>
@@ -177,6 +177,8 @@ function InboundForm({ o, vendors, onClose, onSaved }: { o?: Inbound; vendors: s
     <div className="row wrap m-foot">{msg && <span className={msg.startsWith('✅') ? 'cap' : 'danger'}>{msg}</span>}<span className="grow" />
       {o && !done && <Button kind="ghost" disabled={busy} onClick={del}>지우기</Button>}
       {o && !done && <Button disabled={busy} onClick={() => confirm('입고 완료로 바꾸면 재고에 더해져요. 바꿀까요?') ? run(IN_DONE) : null}>→ 입고 완료</Button>}
-      <Button kind="primary" disabled={busy || !eta || !items.some(i => i.productId)} onClick={() => run()}>{busy ? '저장 중…' : '저장'}</Button></div>
+      {!o && !now && <Button disabled={busy || !eta || !items.some(i => i.productId)} onClick={() => run(IN_DONE)}>바로 입고 완료</Button>}
+      {now && !o ? <Button kind="primary" disabled={busy || !eta || !items.some(i => i.productId)} onClick={() => run(IN_DONE)}>{busy ? '저장 중…' : '입고 완료 (재고에 더하기)'}</Button>
+        : <Button kind="primary" disabled={busy || !eta || !items.some(i => i.productId)} onClick={() => run()}>{busy ? '저장 중…' : '저장'}</Button>}</div>
   </Dialog>;
 }

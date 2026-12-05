@@ -137,7 +137,7 @@ export async function saveInbound(x: InboundIn, old: Inbound | undefined, cost: 
   if (wasDone !== isDone) { const { data: cur } = await supabase.from('inbounds').select('items').eq('id', id).single(); const its = (Array.isArray(cur?.items) ? cur!.items : []) as IItem[];
     if (isDone) await stockMove(its.map(i => ({ productId: i.productId, qty: i.qty, lot: i.lot, expiry: i.expiry })), 1, '입고 완료', id); else await stockRevert(id, '입고 취소');
     await rebuildLedger().catch(() => null); }
-  return { id, cal: await inboundCal(id) };
+  return { id, cal: !x.id && o.status === IN_DONE ? '' : await inboundCal(id) };   // 바로 입고는 캘린더에 안 넣음
 }
 export async function deleteInbound(o: Inbound) {
   if (o.status === IN_DONE) throw new Error('입고 완료된 건이에요. 상태를 먼저 되돌리면 재고가 빠진 뒤 지울 수 있어요.');

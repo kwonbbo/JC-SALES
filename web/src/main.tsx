@@ -15,6 +15,8 @@ import { Logistics } from './pages/Logistics';
 import { Revenue } from './pages/Revenue';
 import { Settings } from './pages/Settings';
 import { Erp } from './pages/Erp';
+import { Master } from './pages/Master';
+import { Orders } from './pages/Orders';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -37,6 +39,8 @@ function Gate() {
       <Route path="/docs" element={<Docs />} />
       <Route path="/logistics" element={<Logistics />} />
       <Route path="/revenue" element={<Revenue />} />
+      <Route path="/orders" element={<Orders />} />
+      <Route path="/master" element={<Master />} />
       <Route path="/erp" element={<Erp />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="*" element={<Navigate to="/sales" replace />} />

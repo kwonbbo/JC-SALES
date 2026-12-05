@@ -18,7 +18,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => check(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((ev, s) => {
       // 구글 캘린더 권한까지 받은 로그인이면 갱신용 열쇠를 서버(Edge Function)에 맡김 — 이 열쇠는 로그인 직후 한 번만 와요
-      if (ev === 'SIGNED_IN' && s?.provider_refresh_token) supabase.functions.invoke('gcal', { body: { action: 'connect', refresh_token: s.provider_refresh_token } }).catch(() => {});
+      if (ev === 'SIGNED_IN' && s?.provider_refresh_token) supabase.functions.invoke('gcal', { body: { action: 'connect', refresh_token: s.provider_refresh_token, scope: CAL_SCOPE } }).catch(() => {});
       check(s);
     });
     return () => sub.subscription.unsubscribe();
@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthCtx.Provider value={st}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);
-const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/drive';   // 캘린더 + 드라이브(문서 PDF를 거래처 폴더에 저장)
+const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/gmail.send';   // 캘린더 + 드라이브(문서 PDF) + 메일 보내기(아침 브리핑·재고 알림)
 // 로그인할 때 캘린더 권한도 같이 (offline + consent = 갱신용 열쇠를 받음)
 // connect=true: 캘린더 연결 버튼 — 동의 화면을 다시 띄워 갱신용 열쇠를 새로 받음. 평소 로그인은 동의 화면 없이
 export const signInWithGoogle = (back = '/', connect = false) => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + back, scopes: CAL_SCOPE,

@@ -39,18 +39,18 @@ export function Settings() {
   const auth = useAuth(), gs = useGcalStatus(), led = useLedgerAt();
   return <div className="stack set-page">
     <div><h1>⚙️ 설정</h1><p className="muted">여기서 바꾼 단계·일지 상태·캘린더 설정은 지금 앱(Apps Script)과 같이 써요.</p></div>
-    <nav className="chips scroll set-nav">{[['acc', '🔗 연결'], ['stage', '🏷️ 영업 단계'], ['situ', '🧭 상황'], ['idea', '📓 일지'], ['cal', '📅 캘린더'], ['info', 'ℹ️ 정보']].map(([k, l]) =>
+    <nav className="chips scroll set-nav">{[['acc', '🔗 연결'], ['stage', '🏷️ 영업 단계'], ['situ', '🧭 상황'], ['idea', '📓 일지'], ['cal', '📅 캘린더'], ['cron', '⏰ 메일 · 백업'], ['info', 'ℹ️ 정보']].map(([k, l]) =>
       <a key={k} className="chip" href={`#${k}`} onClick={e => { e.preventDefault(); document.getElementById(k)?.scrollIntoView({ behavior: 'smooth' }); }}>{l}</a>)}</nav>
     <Section id="acc" title="🔗 연결" sub="로그인과 구글 캘린더·드라이브 연결">
       <dl className="kv"><dt>로그인</dt><dd>{auth.email}</dd>
-        <dt>구글</dt><dd>{gs.isLoading ? '확인 중…' : gs.data?.connected ? <><Badge tone="green">연결됨</Badge> <span className="cap">캘린더 · 드라이브(문서 PDF 저장)</span></> : <Badge tone="red">연결 안 됨</Badge>}</dd></dl>
+        <dt>구글</dt><dd>{gs.isLoading ? '확인 중…' : gs.data?.connected ? <><Badge tone="green">연결됨</Badge> <span className="cap">캘린더 · 드라이브(문서 PDF 저장) · 메일 보내기</span></> : <Badge tone="red">연결 안 됨</Badge>}</dd></dl>
       <div className="row wrap"><Button onClick={() => signInWithGoogle('/settings', true)}>구글 다시 연결</Button><Button kind="ghost" onClick={() => signOut()}>로그아웃</Button></div>
-      <p className="cap">캘린더나 PDF 저장에서 "다시 연결해 주세요"가 뜨면 여기서 한 번 눌러 주세요. 구글 화면에서 캘린더·드라이브를 둘 다 체크해야 해요.</p>
+      <p className="cap">캘린더나 PDF 저장에서 "다시 연결해 주세요"가 뜨면 여기서 한 번 눌러 주세요. 구글 화면에서 캘린더·드라이브·메일 보내기를 모두 체크해야 해요.</p>
     </Section>
-    <StageSec /><SituSec /><IdeaSec /><CalSec on={!!gs.data?.connected} />
+    <StageSec /><SituSec /><IdeaSec /><CalSec on={!!gs.data?.connected} /><CronSec />
     <Section id="info" title="ℹ️ 정보">
-      <dl className="kv"><dt>거래 원장</dt><dd>{led.data ? `${at(led.data)} ERP 파일과 맞춤` : '—'} <span className="cap">· ERP 가져오기는 아직 지금 앱에서</span></dd>
-        <dt>자동 작업</dt><dd>지금 앱: 매일 밤 11시 30분 자동 배포·코드 백업 · 매주 금 오후 6시 시트 백업</dd>
+      <dl className="kv"><dt>거래 원장</dt><dd>{led.data ? `${at(led.data)} ERP 파일과 맞춤` : '—'} </dd>
+        <dt>자동 작업</dt><dd>지금 앱: 매일 밤 11시 30분 자동 배포·코드 백업 · 아침 브리핑·금요일 백업은 위 '메일 · 백업'에서 어느 앱이 맡을지 정해요</dd>
         <dt>새 앱 배포</dt><dd>"배포하거라" 때만 정식 주소에 올라가요</dd></dl>
     </Section>
   </div>;
@@ -164,3 +164,36 @@ function CalSec({ on }: { on: boolean }) {
   </Section>;
 }
 export type { Stage };
+
+// ⏰ 아침 브리핑 · 재고 알림 · 주간 백업 — 새 앱(Supabase)이 맡을지 정하고, 지금 시험해 보기
+type CronLast = { at?: string; error?: string; sent?: boolean; why?: string; to?: string; count?: number; name?: string; url?: string; rows?: number; kb?: number; erp?: boolean; by?: string };
+function CronSec() {
+  const qc = useQueryClient(), [busy, setBusy] = useState(''), [msg, setMsg] = useState(''), [to, setTo] = useState<string | null>(null);
+  const q = useQuery({ queryKey: ['settings', 'CRON'], queryFn: async () => { const { data } = await supabase.from('settings').select('key,value').in('key', ['CRON_CFG', 'CRON_LAST', 'BRIEF_TO']);
+    const m = Object.fromEntries((data ?? []).map(r => [r.key, r.value])); return { cfg: (m.CRON_CFG ?? {}) as { briefing?: boolean; backup?: boolean }, last: (m.CRON_LAST ?? {}) as Record<string, CronLast>, to: typeof m.BRIEF_TO === 'string' ? m.BRIEF_TO : '' }; } });
+  if (!q.data) return <Section id="cron" title="⏰ 메일 · 백업"><Skeleton /></Section>;
+  const { cfg, last } = q.data, toV = to ?? q.data.to;
+  const refresh = () => qc.invalidateQueries({ queryKey: ['settings', 'CRON'] });
+  const setCfg = async (k: 'briefing' | 'backup', v: boolean) => { setBusy(k); setMsg(''); try { await putSetting('CRON_CFG', { ...cfg, [k]: v }); await refresh(); setMsg(v ? '✅ 새 앱이 맡아요 · 지금 앱은 다음 번부터 안 보내요' : '✅ 지금 앱이 다시 맡아요'); } catch (e) { setMsg('저장 못 했어요: ' + err(e)); } setBusy(''); };
+  const run = async (job: 'briefing' | 'backup', extra: object = {}) => { setBusy(job); setMsg('');
+    try { const { data, error } = await supabase.functions.invoke('cron', { body: { job, test: true, ...extra } });
+      if (error) { let j: { error?: string } = {}; try { j = await (error as { context?: Response }).context!.json(); } catch { /* */ } throw new Error(j.error || error.message); }
+      if (data?.error) throw new Error(data.error);
+      setMsg(job === 'backup' ? `✅ 백업했어요 · ${data.name} (${data.rows?.toLocaleString()}줄 · ${data.kb}KB)` : `✅ 브리핑을 보냈어요 → ${data.to}`); await refresh(); } catch (e) { setMsg('❌ ' + err(e)); } setBusy(''); };
+  const L = ({ x }: { x?: CronLast }) => !x?.at ? <span className="cap">아직 없음</span> : x.error ? <span className="danger">{x.at} · {x.error}</span>
+    : <span className="cap">{x.at} · {x.name ? <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a> : x.sent ? `보냄 → ${x.to}` : x.why ?? '건너뜀'}{x.by === 'app' ? ' (직접)' : ''}</span>;
+  return <Section id="cron" title="⏰ 메일 · 백업" sub="아침 브리핑(평일 8시) · 재고 부족 알림 · 매월 1일 ERP 업로드 알림 · 금요일 오후 6시 DB 백업. 켜면 새 앱이 맡고 지금 앱은 그 일을 멈춰요.">
+    {msg && <p className={msg.startsWith('✅') ? 'cap' : 'danger'}>{msg}</p>}
+    <div className="set-list">
+      <div className="set-row wrap"><b className="grow">☀️ 아침 브리핑 · 재고 알림</b><label className="row cap"><input type="checkbox" checked={!!cfg.briefing} disabled={!!busy} onChange={e => setCfg('briefing', e.target.checked)} /> 새 앱이 보내기</label>
+        <Button disabled={!!busy} onClick={() => run('briefing')}>{busy === 'briefing' ? '보내는 중…' : '지금 한 통 보내 보기'}</Button></div>
+      <div className="set-row wrap"><span className="cap grow">마지막: <L x={last.briefing} /></span></div>
+      <div className="set-row wrap"><span className="cap">받는 주소</span><input className="input grow" inputMode="email" placeholder="비우면 구글 연결 계정으로" value={toV} onChange={e => setTo(e.target.value)} />
+        {to !== null && to !== q.data.to && <Button kind="primary" disabled={!!busy} onClick={async () => { setBusy('to'); try { await putSetting('BRIEF_TO', to.trim()); await refresh(); setTo(null); setMsg('✅ 받는 주소를 바꿨어요'); } catch (e) { setMsg('저장 못 했어요: ' + err(e)); } setBusy(''); }}>저장</Button>}</div>
+      <div className="set-row wrap"><b className="grow">💾 금요일 오후 6시 DB 백업 <span className="cap">드라이브 'JC 영업관리/백업'에 JSON(gzip)</span></b><label className="row cap"><input type="checkbox" checked={!!cfg.backup} disabled={!!busy} onChange={e => setCfg('backup', e.target.checked)} /> 새 앱이 백업하기</label>
+        <Button disabled={!!busy} onClick={() => run('backup')}>{busy === 'backup' ? '백업 중…' : '지금 백업'}</Button></div>
+      <div className="set-row wrap"><span className="cap grow">마지막: <L x={last.backup} /></span></div>
+    </div>
+    <p className="cap">메일은 연결된 구글 계정의 Gmail로 나가요. "메일 보내기 권한이 없어요"가 뜨면 위 🔗 연결에서 구글을 다시 연결해 주세요.</p>
+  </Section>;
+}

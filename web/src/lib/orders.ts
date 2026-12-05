@@ -102,7 +102,9 @@ export async function saveOrder(x: OrderIn, old?: Order) {
     ok(await supabase.from('orders').insert({ ...o, id, o_date: o.o_date || today(), status: o.status || '접수', remind: o.remind !== undefined ? o.remind : today(), created_at: now(), pos: Date.now() })); }
   const wasDone = oldSt === ORDER_DONE, isDone = (o.status ?? oldSt) === ORDER_DONE;
   if (wasDone !== isDone) { const { data: cur } = await supabase.from('orders').select('items,product_id,qty').eq('id', id).single();
-    if (isDone) await stockMove(ordItems(cur as any).map(i => ({ productId: i.productId, qty: Number(i.qty) || 0, lot: i.lot })), -1, '출고 완료', id); else await stockRevert(id, '출고 취소');
+    const its = ordItems(cur as any);
+    if (isDone) await stockMove(its.map(i => ({ productId: i.productId, qty: Number(i.qty) || 0, lot: i.lot })), -1, '출고 완료', id); else await stockRevert(id, '출고 취소');
+    if (isDone) supabase.functions.invoke('cron', { body: { job: 'stock', pids: its.map(i => i.productId) } }).catch(() => null);   // ⚠️ 안전 수량 밑이면 알림 메일
     await rebuildLedger().catch(() => null); }
   return { id, cal: await orderCal(id) };
 }

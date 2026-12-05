@@ -228,3 +228,8 @@ button.tline.hit:hover { background: var(--bg-hover); }
 .sr-row:hover { background: var(--bg-hover, rgba(0,0,0,.04)); } .sr-row.col { flex-direction: column; align-items: flex-start; gap: 2px; } .sr-row .row { gap: 8px; }
 .sr-page mark { background: #fde68a; color: inherit; border-radius: 2px; padding: 0 1px; }
 .it-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 12px; }
+/* 💹 매입 · 마진 */
+.mg-page { max-width: 1100px; } .mg-page h1 { margin: 0; font-size: 20px; } .mg-page h3 { margin: 0; font-size: 15px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.tbl-scroll { overflow-x: auto; } .mg-on { color: var(--accent, #2a78d6); font-weight: 700; text-decoration: underline; }
+.mg-bar { display: grid; grid-template-columns: minmax(80px, 180px) 1fr auto; gap: 10px; align-items: center; font-size: 13px; } .mg-track { height: 8px; background: var(--border-subtle); border-radius: 4px; overflow: hidden; } .mg-track i { display: block; height: 100%; background: #2383E2; border-radius: 4px; }
+.warnbox { border-color: #f59e0b; } tr.total td { font-weight: 700; border-top: 1px solid var(--border-subtle); }

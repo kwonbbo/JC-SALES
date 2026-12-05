@@ -90,3 +90,18 @@ export async function deleteFile(f: FileRow) {   // 우리 저장소에 올린 �
   if (f.extra?.storage) await supabase.storage.from('attach').remove([f.extra.storage]);
   ok(await supabase.from('files').delete().eq('id', f.id));
 }
+
+// ---- 🏷️ 이 거래처로 나간 Lot (리콜·회수 확인용) — 원장 lot_alloc → lines → slips ----
+export type AccLot = { lotId: string; lotNo: string; expiry: string | null; productId: string; q: number; n: number; last: string; via: boolean };
+export const useAccLots = (id: string) => useQuery({ queryKey: ['acc-lots', id], queryFn: async () => {
+  const sel = 'id,qty,lot_id,lots(lot_no,expiry,product_id),lines!inner(direction,hospital_id,product_id,slips!inner(slip_date,kind,account_id))';
+  const [a, b] = await Promise.all([supabase.from('lot_alloc').select(sel).eq('lines.slips.account_id', id).eq('lines.slips.kind', 'sale'),
+    supabase.from('lot_alloc').select(sel).eq('lines.hospital_id', id).eq('lines.slips.kind', 'sale')]);
+  if (a.error) throw a.error; if (b.error) throw b.error;
+  const m = new Map<string, AccLot>(), seen = new Set<number>();
+  [...(a.data ?? []).map((x: any) => [x, false] as const), ...(b.data ?? []).map((x: any) => [x, true] as const)].forEach(([x, via]: readonly [any, boolean]) => {
+    if (!x.lot_id || !x.lots || seen.has(x.id)) return; seen.add(x.id); const q = -Number(x.lines.direction) * (Number(x.qty) || 0), d = String(x.lines.slips.slip_date).slice(0, 10);
+    const r = m.get(x.lot_id) ?? { lotId: x.lot_id, lotNo: x.lots.lot_no, expiry: x.lots.expiry, productId: x.lots.product_id, q: 0, n: 0, last: '', via: via && x.lines.slips.account_id !== id };
+    r.q += q; r.n++; if (d > r.last) r.last = d; m.set(x.lot_id, r); });
+  return [...m.values()].filter(r => r.q).sort((x, z) => z.last.localeCompare(x.last));
+} });

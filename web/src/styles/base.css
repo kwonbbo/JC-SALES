@@ -221,3 +221,10 @@ button.tline.hit:hover { background: var(--bg-hover); }
 .ad-next { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--accent, #2a78d6); } .ad-next.late { border-left-color: #dc2626; } .ad-next.none { border-left-color: var(--border-subtle); } .ad-next-ic { font-size: 22px; }
 .ad-file { gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); } .ad-file a { color: inherit; font-weight: 600; text-decoration: none; }
 @media (max-width: 679px) { .ad-kpis { grid-template-columns: 1fr 1fr; } }
+/* 🔎 검색 · 품목별 */
+.sr-page { max-width: 980px; } .sr-page h1 { margin: 0; font-size: 20px; } .sr-page h3 { margin: 0; font-size: 15px; display: flex; gap: 6px; align-items: center; }
+.sr-q { font-size: 16px; height: 44px; }
+.sr-row { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--border-subtle); background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 6px; }
+.sr-row:hover { background: var(--bg-hover, rgba(0,0,0,.04)); } .sr-row.col { flex-direction: column; align-items: flex-start; gap: 2px; } .sr-row .row { gap: 8px; }
+.sr-page mark { background: #fde68a; color: inherit; border-radius: 2px; padding: 0 1px; }
+.it-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 12px; }

@@ -7,7 +7,7 @@ import { useAccFull, useProdFull, useLinkIds } from '../lib/master';
 import { AccForm } from './Master';
 import { useStages, stageTone } from '../lib/stages';
 import { useSitu, type Situ } from '../lib/settings';
-import { useAccLinks, useAccSales, useAccFiles, saveLink, setNext, snooze, syncContact, updateActivity, deleteActivity, uploadAccFile, addFileLink, deleteFile, type LinkFull } from '../lib/account';
+import { useAccLinks, useAccSales, useAccFiles, useAccLots, useAccPrices, saveLink, setNext, snooze, syncContact, updateActivity, deleteActivity, uploadAccFile, addFileLink, deleteFile, type LinkFull } from '../lib/account';
 import { md, today, won, dday, num } from '../lib/format';
 import { ActivityForm, refreshActs } from '../components/ActivityForm';
 import { IssueList, FollowupForm } from '../components/Issues';
@@ -28,7 +28,7 @@ export function Account() {
   const loc = useLocation() as { pathname: string; search?: string }, nav = useNavigate();
   const id = new URLSearchParams(loc.search || loc.pathname.split('?')[1] || '').get('id') ?? '';
   const accs = useAccFull(), accL = useAccounts(), prods = useProducts(), acts = useActivities();
-  const [tab, setTab] = useState<'ov' | 'act' | 'file'>('ov'), [form, setForm] = useState(false), [edit, setEdit] = useState(false), pf = useProdFull(), li = useLinkIds();
+  const [tab, setTab] = useState<'ov' | 'hosp' | 'act' | 'lot' | 'price' | 'file'>('ov'), [form, setForm] = useState(false), [edit, setEdit] = useState(false), pf = useProdFull(), li = useLinkIds();
   const a = accs.data?.find(x => x.id === id), al = accL.data?.find(x => x.id === id);
   const P = useMemo(() => new Map((prods.data ?? []).map(p => [p.id, p])), [prods.data]);
   if (accs.isLoading || accL.isLoading) return <Skeleton lines={8} />;
@@ -44,9 +44,12 @@ export function Account() {
         {a.phone && <> · <a href={`tel:${a.phone}`}>📞 {a.phone}</a></>}{a.email && <> · <a href={`mailto:${a.email}`}>✉️ {a.email}</a></>}</div>
       {a.memo && <p className="cap ad-memo">{a.memo}</p>}
     </div>
-    <Tabs value={tab} onChange={setTab} items={[['ov', '개요'], ['act', `활동 ${myActs.filter(x => !isLog(x)).length}`], ['file', '파일']]} />
+    <Tabs value={tab} onChange={setTab} items={[['ov', '개요'], ...(a.kind === '대리점' ? [['hosp', `병원 현황 ${accs.data!.filter(x => x.dealer_id === id).length}`] as ['hosp', string]] : []),
+      ['act', `활동 ${myActs.filter(x => !isLog(x)).length}`], ['lot', '🏷️ Lot'], ['price', '📈 단가'], ['file', '파일']]} />
     {tab === 'ov' ? <Overview id={id} kind={a.kind} acts={myActs} allActs={acts.data ?? []} P={P} name={a.name} />
-      : tab === 'act' ? <Acts acc={al} acts={myActs} P={P} prods={prods.data ?? []} /> : <Files id={id} />}
+      : tab === 'hosp' ? <Hosp id={id} acts={acts.data ?? []} P={P} />
+      : tab === 'act' ? <Acts acc={al} acts={myActs} P={P} prods={prods.data ?? []} />
+      : tab === 'lot' ? <Lots id={id} P={P} /> : tab === 'price' ? <Prices id={id} P={P} /> : <Files id={id} />}
     {form && <ActivityForm aid={id} onClose={() => setForm(false)} />}
     {edit && <AccForm id={id} accs={accs.data!} prods={pf.data ?? []} links={li.data ?? []} onClose={() => setEdit(false)} onSaved={() => null} />}
   </div>;
@@ -177,4 +180,60 @@ function Files({ id }: { id: string }) {
         <span className="cap">{f.kind}{f.size ? ` · ${Math.max(1, Math.round(f.size / 1024))}KB` : ''} · {md(f.created_at)}</span>
         <button className="iconbtn" aria-label="지우기" onClick={() => confirm(`'${f.name}'을(를) 목록에서 지울까요?` + (f.extra?.storage ? '' : '\n(드라이브에 있는 파일 자체는 남아요)')) && run(() => deleteFile(f))}>×</button></div>)}
   </section>;
+}
+
+// ---------- 🏪 대리점: 담당 병원 현황 ----------
+function Hosp({ id, acts, P }: { id: string; acts: Activity[]; P: Map<string, Product> }) {
+  const accL = useAccounts(), links = useLinkIds(), stq = useStages(), nav = useNavigate(), [f, setF] = useState<'all' | 'iss' | 'late'>('all'), t0 = today();
+  const stages = stq.data ?? [];
+  const hs = (accL.data ?? []).filter(x => x.dealer_id === id);
+  if (accL.isLoading || links.isLoading) return <Skeleton lines={4} />;
+  if (!hs.length) return <p className="cap">담당 병원이 없어요. 위 '고치기'에서 담당 병원을 붙여 주세요.</p>;
+  const info = hs.map(h => { const iss = acts.filter(x => x.account_id === h.id && x.type === '이슈' && !x.resolved_at), last = acts.filter(x => x.account_id === h.id && !isLog(x)).sort((x, z) => (z.act_date + (z.created_at ?? '')).localeCompare(x.act_date + (x.created_at ?? '')))[0];
+    return { h, iss, last, late: iss.some(x => x.next_date && x.next_date < t0), pl: (links.data ?? []).filter(l => l.account_id === h.id) }; });
+  const rows = info.filter(r => f === 'all' || (f === 'iss' && r.iss.length) || (f === 'late' && r.late)).sort((x, z) => Number(z.late) - Number(x.late) || z.iss.length - x.iss.length || x.h.name.localeCompare(z.h.name, 'ko'));
+  return <>
+    <div className="row wrap cap"><b>🏥 {hs.length}곳</b> · 🚨 병원 이슈 <b>{info.reduce((n, r) => n + r.iss.length, 0)}</b>건 · ⏰ 팔로업 지난 병원 <b>{info.filter(r => r.late).length}</b>곳</div>
+    <div className="chips">{([['all', '전체'], ['iss', '이슈 있는 곳'], ['late', '팔로업 지남']] as [typeof f, string][]).map(([k, l]) => <button key={k} className={'chip' + (f === k ? ' is-on' : '')} onClick={() => setF(k)}>{l}</button>)}</div>
+    {rows.map(({ h, iss, last, pl }) => <section key={h.id} className="card static stack-s">
+      <div className="row wrap"><button className="linkish" onClick={() => nav(`/account?id=${h.id}`)}><b>{h.name}</b></button><span className="cap">{h.region}</span></div>
+      <div className="chips">{pl.length ? pl.map(l => <Badge key={l.id} tone={stageTone(stages, l.stage ?? '')}>{pName(P.get(l.product_id))} {l.stage}</Badge>) : <span className="cap">연결 품목 없음</span>}</div>
+      <div className="cap">📅 다음 컨택 {h.next_date ? <b className={h.next_date < t0 ? 'danger' : ''}>{md(h.next_date)}</b> : '미정'} {h.next_todo} · 🕘 최근 활동 {last ? `${md(last.act_date)} ${last.type} — ${String(last.content ?? '').slice(0, 40)}` : '없음'}</div>
+      {iss.map(x => <div key={x.id} className="cap">🚨 {String(x.content ?? '').slice(0, 80)}{x.next_date ? ` · 팔로업 ${md(x.next_date)}` : ''}</div>)}
+    </section>)}
+  </>;
+}
+
+// ---------- 🏷️ 이 거래처로 나간 Lot ----------
+function Lots({ id, P }: { id: string; P: Map<string, Product> }) {
+  const q = useAccLots(id);
+  if (q.isLoading) return <Skeleton lines={4} />;
+  if (q.error) return <p className="danger">{err(q.error)}</p>;
+  const rs = q.data ?? [];
+  if (!rs.length) return <p className="cap">아직 이 거래처로 나간 Lot 기록이 없어요. (ERP 재고 파일을 가져오면 매출 줄에 Lot이 붙어요)</p>;
+  return <section className="card static stack-s">
+    <div className="cap">Lot {rs.length}개 · 품목 {new Set(rs.map(r => r.productId)).size}개 · 총 {num(rs.reduce((a, r) => a + r.q, 0))}개</div>
+    <table className="tbl"><thead><tr><th>Lot</th><th>품목</th><th className="num">수량</th><th>최근 납품</th><th>유효기간</th></tr></thead>
+      <tbody>{rs.map(r => <tr key={r.lotId}><td><b>{r.lotNo}</b>{r.via && <span className="cap"> 🏪 대리점 경유</span>}</td><td>{pName(P.get(r.productId))}</td><td className="num">{num(r.q)}{r.n > 1 && <span className="cap"> ({r.n}회)</span>}</td>
+        <td>{md(r.last)}</td><td className={r.expiry && r.expiry < today() ? 'danger' : ''}>{r.expiry ? r.expiry.slice(2) : '-'}</td></tr>)}</tbody></table>
+    <p className="cap">리콜·회수 때 이 거래처에 어떤 Lot이 몇 개 나갔는지 바로 확인할 수 있어요 · 물류 › Lot 추적에서 Lot 번호로도 찾을 수 있어요</p>
+  </section>;
+}
+
+// ---------- 📈 단가 이력 + 계약 단가와 다른 매출 ----------
+function Prices({ id, P }: { id: string; P: Map<string, Product> }) {
+  const ph = useAccPrices(id), links = useAccLinks(id), sales = useAccSales(id);
+  if (ph.isLoading || links.isLoading || sales.isLoading) return <Skeleton lines={4} />;
+  const lp = new Map((links.data ?? []).map(l => [l.product_id, Number(l.price) || 0])), since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const odd = (sales.data ?? []).filter(s => s.account_id === id && s.s_date >= since && Number(s.qty) > 0 && lp.get(s.product_id ?? '') && Math.abs(Number(s.price) - lp.get(s.product_id ?? '')!) >= 1);
+  return <>
+    {odd.length > 0 && <section className="card static stack-s"><h3>⚠️ 계약 단가와 다른 매출 <span className="cap">최근 1년 {odd.length}건 · 품목 수정에서 단가를 맞추거나 할인·조정이면 그대로 두세요</span></h3>
+      <table className="tbl"><thead><tr><th>일자</th><th>품목</th><th className="num">매출 단가</th><th className="num">계약 단가</th><th className="num">차이</th></tr></thead>
+        <tbody>{odd.slice(0, 50).map(s => { const c = lp.get(s.product_id ?? '')!, d = Number(s.price) - c; return <tr key={s.id}><td>{md(s.s_date)}</td><td>{pName(P.get(s.product_id ?? ''))}</td><td className="num">{num(Number(s.price))}</td><td className="num">{num(c)}</td>
+          <td className={'num ' + (d < 0 ? 'danger' : '')}>{d > 0 ? '+' : ''}{num(d)}</td></tr>; })}</tbody></table></section>}
+    <section className="card static stack-s"><h3>📈 단가 이력 <span className="cap">{ph.data?.length ?? 0}건 · 품목 수정에서 단가를 바꾸면 쌓여요</span></h3>
+      {!ph.data?.length ? <p className="cap">아직 단가를 바꾼 기록이 없어요.</p> : <table className="tbl"><thead><tr><th>적용일</th><th>품목</th><th className="num">이전</th><th className="num">새 단가</th><th>사유</th></tr></thead>
+        <tbody>{ph.data.map(x => <tr key={x.id}><td>{md(x.effective)}</td><td>{pName(P.get(x.product_id))}</td><td className="num">{x.old_price ? num(Number(x.old_price)) : '미정'}</td><td className="num"><b>{num(Number(x.new_price) || 0)}</b></td><td className="cap">{x.reason}</td></tr>)}</tbody></table>}
+    </section>
+  </>;
 }

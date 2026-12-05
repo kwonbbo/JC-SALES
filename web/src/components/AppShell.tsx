@@ -5,7 +5,7 @@ import { signOut, useAuth } from '../lib/auth';
 
 // 메뉴: PC = 왼쪽 사이드바 · 폴드 펼침(680~1023px) = 아이콘만 · 폰(<680px) = 아래 탭 4개 + 더보기
 export const NAV = [
-  { sec: '영업', items: [['/sales', 'sales', '영업 현황'], ['/activities', 'act', '영업 활동'], ['/journal', 'note', '일지 · 이슈'], ['/calendar', 'cal', '일정']] },
+  { sec: '영업', items: [['/sales', 'sales', '영업 현황'], ['/activities', 'act', '영업 활동'], ['/items', 'box', '품목별 보기'], ['/journal', 'note', '일지 · 이슈'], ['/calendar', 'cal', '일정']] },
   { sec: '문서', items: [['/docs', 'doc', '견적서 · 선납서 · 명세서']] },
   { sec: '관리', items: [['/master', 'list', '거래처 · 품목'], ['/orders', 'truck', '발주 · 입고'], ['/logistics', 'box', '물류'], ['/revenue', 'won', '매출'], ['/erp', 'up', 'ERP 가져오기']] },
 ] as const;
@@ -35,8 +35,9 @@ export function AppShell() {
     </nav>
     <div className="main">
       <header className="top">
-        <span className="crumb">{TITLE[here] ?? ({ '/account': '거래처 상세', '/settings': '설정' } as Record<string, string>)[here] ?? ''}</span>
+        <span className="crumb">{TITLE[here] ?? ({ '/account': '거래처 상세', '/search': '검색', '/settings': '설정' } as Record<string, string>)[here] ?? ''}</span>
         <span className="grow" />
+        <NavLink to="/search" className="btn btn-icon" aria-label="검색" title="검색 (거래처 · 품목 · 활동 · 일지)"><Icon name="search" /></NavLink>
         <button className="btn btn-icon" aria-label="다크모드" title="다크모드" onClick={() => setDark(d => !d)}><Icon name="moon" /></button>
       </header>
       <main className="page">{PREVIEW && <div className="preview-band" role="status">🧪 미리보기 — 정식 앱이 아니에요 (데이터는 진짜라 저장하면 그대로 반영돼요)</div>}<Outlet /></main>

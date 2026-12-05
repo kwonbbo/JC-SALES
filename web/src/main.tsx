@@ -18,6 +18,7 @@ import { Erp } from './pages/Erp';
 import { Master } from './pages/Master';
 import { Orders } from './pages/Orders';
 import { Account } from './pages/Account';
+import { Search, Items } from './pages/Search';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -40,6 +41,8 @@ function Gate() {
       <Route path="/docs" element={<Docs />} />
       <Route path="/logistics" element={<Logistics />} />
       <Route path="/revenue" element={<Revenue />} />
+      <Route path="/search" element={<Search />} />
+      <Route path="/items" element={<Items />} />
       <Route path="/account" element={<Account />} />
       <Route path="/orders" element={<Orders />} />
       <Route path="/master" element={<Master />} />

@@ -7,7 +7,7 @@ import { signOut, useAuth } from '../lib/auth';
 export const NAV = [
   { sec: '영업', items: [['/sales', 'sales', '영업 현황'], ['/activities', 'act', '영업 활동'], ['/journal', 'note', '일지 · 이슈'], ['/calendar', 'cal', '일정']] },
   { sec: '문서', items: [['/docs', 'doc', '견적서 · 선납서 · 명세서']] },
-  { sec: '관리', items: [['/logistics', 'box', '물류'], ['/revenue', 'won', '매출']] },
+  { sec: '관리', items: [['/logistics', 'box', '물류'], ['/revenue', 'won', '매출'], ['/erp', 'up', 'ERP 가져오기']] },
 ] as const;
 const TABS = [['/sales', 'sales', '영업'], ['/calendar', 'cal', '일정'], ['/journal', 'note', '일지'], ['/docs', 'doc', '문서']] as const;
 const TITLE: Record<string, string> = Object.fromEntries(NAV.flatMap(g => g.items.map(([p, , l]) => [p, l])));

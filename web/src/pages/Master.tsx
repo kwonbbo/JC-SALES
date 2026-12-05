@@ -1,6 +1,7 @@
 // 🏥 거래처 · 📦 품목 — 목록 · 새로 등록 · 고치기 · 지우기 (지금 앱의 거래처/품목 관리와 같은 규칙)
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { useAccFull, useProdFull, useLinkIds, saveAccount, deleteAccount, countAccountData, saveGannap, deleteGannap, saveProduct, reorderProducts, productUse, deleteProduct, ACCOUNT_KINDS, PRODUCT_TYPES, type AccFull, type ProdFull } from '../lib/master';
 import { Badge, Button, DataTable, Skeleton, Tabs, type Col } from '../components/ui';
 
@@ -23,7 +24,7 @@ export function Master() {
 
 // ================= 거래처 =================
 function Accounts() {
-  const accs = useAccFull(), prods = useProdFull(), links = useLinkIds();
+  const accs = useAccFull(), prods = useProdFull(), links = useLinkIds(), nav = useNavigate();
   const [q, setQ] = useState(''), [kind, setKind] = useState(''), [sel, setSel] = useState<string | null>(null);
   const loading = accs.isLoading || prods.isLoading || links.isLoading;
   const rows = useMemo(() => {
@@ -43,6 +44,7 @@ function Accounts() {
     { key: 'd', label: '대리점 · 담당', render: r => <span className="muted">{r.a.kind === '대리점' ? (r.hosp ? `담당 병원 ${r.hosp}곳` : '') : r.dealer}</span> },
     { key: 'c', label: '담당자', render: r => <span className="muted">{[r.a.contact, r.a.phone].filter(Boolean).join(' · ')}</span> },
     { key: 'p', label: '품목', num: true, width: 60, render: r => r.n || '' },
+    { key: 'e', label: '', width: 56, render: r => <span onClick={e => e.stopPropagation()}><Button kind="ghost" onClick={() => setSel(r.a.id)}>고치기</Button></span> },
   ];
   return <>
     <div className="row wrap filters">
@@ -51,12 +53,12 @@ function Accounts() {
       <Button kind="primary" icon="plus" onClick={() => setSel('new')}>거래처 등록</Button>
     </div>
     <p className="cap">{rows.length}곳</p>
-    <DataTable rows={rows} cols={cols} rowKey={r => r.a.id} selected={sel} onRow={r => setSel(r.a.id)} />
+    <DataTable rows={rows} cols={cols} rowKey={r => r.a.id} selected={sel} onRow={r => nav(`/account?id=${r.a.id}`)} />
     {sel && <AccForm key={sel} id={sel === 'new' ? '' : sel} accs={accs.data!} prods={prods.data ?? []} links={links.data ?? []} onClose={() => setSel(null)} onSaved={id => setSel(id)} />}
   </>;
 }
 
-function AccForm({ id, accs, prods, links, onClose, onSaved }: { id: string; accs: AccFull[]; prods: ProdFull[]; links: { account_id: string; product_id: string; stage: string | null }[]; onClose: () => void; onSaved: (id: string) => void }) {
+export function AccForm({ id, accs, prods, links, onClose, onSaved }: { id: string; accs: AccFull[]; prods: ProdFull[]; links: { account_id: string; product_id: string; stage: string | null }[]; onClose: () => void; onSaved: (id: string) => void }) {
   const qc = useQueryClient(), a0 = accs.find(x => x.id === id);
   const [f, setF] = useState<Partial<AccFull>>(() => a0 ?? { kind: '직납' });
   const [pids, setPids] = useState<string[]>(() => links.filter(l => l.account_id === id).map(l => l.product_id));

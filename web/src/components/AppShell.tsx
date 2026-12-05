@@ -22,7 +22,7 @@ export function AppShell() {
   const [more, setMore] = useState(false);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('jc-theme', dark ? 'dark' : 'light'); }, [dark]);
   useEffect(() => setMore(false), [loc.pathname]);
-  const here = '/' + (loc.pathname.split('/')[1] || 'sales');
+  const here = '/' + (loc.pathname.split('?')[0].split('/')[1] || 'sales');
   return <div className="shell">
     <nav className="side" aria-label="메뉴">
       <div className="ws"><i>JC</i><span className="tx">JC 영업관리</span></div>
@@ -35,7 +35,7 @@ export function AppShell() {
     </nav>
     <div className="main">
       <header className="top">
-        <span className="crumb">{TITLE[here] ?? '설정'}</span>
+        <span className="crumb">{TITLE[here] ?? ({ '/account': '거래처 상세', '/settings': '설정' } as Record<string, string>)[here] ?? ''}</span>
         <span className="grow" />
         <button className="btn btn-icon" aria-label="다크모드" title="다크모드" onClick={() => setDark(d => !d)}><Icon name="moon" /></button>
       </header>

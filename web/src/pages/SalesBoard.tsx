@@ -4,12 +4,13 @@ import { stageRank, stageTone, useStages, type Stage } from '../lib/stages';
 import { dday, md, today } from '../lib/format';
 import { ActivityForm } from '../components/ActivityForm';
 import { Badge, Button, DataTable, Kpi, SidePanel, Skeleton, Tabs, Tag, type Col } from '../components/ui';
+import { useNavigate } from 'react-router-dom';
 
 type Row = { a: Account; items: { p?: Product; st: string; pid: string }[]; sts: string[]; last?: Activity; iss: number };
 type StageFilter = 'open' | 'won' | 'off' | 'all';
 
 export function SalesBoard() {
-  const accs = useAccounts(), prods = useProducts(), links = useLinks(), acts = useActivities(), stq = useStages();
+  const accs = useAccounts(), prods = useProducts(), links = useLinks(), acts = useActivities(), stq = useStages(), nav = useNavigate();
   const [view, setView] = useState<'table' | 'board'>('table');
   const [stage, setStage] = useState<StageFilter>('open');
   const [q, setQ] = useState(''), [prod, setProd] = useState(''), [sel, setSel] = useState<string | null>(() => new URLSearchParams(window.location.search).get('sel')), [form, setForm] = useState<string | null>(null);
@@ -74,7 +75,7 @@ export function SalesBoard() {
       <dl className="kv"><dt>다음 컨택</dt><dd><NextTxt a={selRow.a} /></dd></dl>
       <div className="stack-s"><span className="cap">최근 활동</span>
         {(acts.data ?? []).filter(t => t.account_id === selRow.a.id).slice(0, 10).map(t => <div key={t.id} className="tl"><span className="d">{md(t.act_date)}<br />{t.type}</span><span className="c">{t.content}</span></div>)}</div>
-      <Button kind="primary" icon="plus" onClick={() => setForm(selRow.a.id)}>활동 기록</Button>
+      <div className="row wrap"><Button onClick={() => nav(`/account?id=${selRow.a.id}`)}>거래처 상세 →</Button><Button kind="primary" icon="plus" onClick={() => setForm(selRow.a.id)}>활동 기록</Button></div>
     </SidePanel>}
     {form && <ActivityForm aid={form} onClose={() => setForm(null)} />}
   </div>;
